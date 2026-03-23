@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberQuiz - CTDL&GT</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f0ff;
+            --neon-pink: #ff003c;
+            --neon-green: #39ff14;
+            --dark-bg: #050608;
+            --panel-bg: rgba(10, 14, 23, 0.85); 
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: var(--dark-bg);
+            background-image: url('background.PNG');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: var(--neon-cyan);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto; 
+            padding: 20px 0;
+        }
+
+        body::before {
+            content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.8)), linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px; z-index: 1; pointer-events: none;
+        }
+
+        body::after {
+            content: " "; display: block; position: fixed; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 20; background-size: 100% 2px, 3px 100%; pointer-events: none;
+        }
+
+        .container {
+            position: relative; z-index: 10; background: var(--panel-bg); padding: 40px; width: 90%; max-width: 900px;
+            border: 2px solid var(--neon-cyan); box-shadow: 0 0 25px rgba(0, 240, 255, 0.4), inset 0 0 20px rgba(0, 240, 255, 0.2);
+            border-radius: 8px; backdrop-filter: blur(8px); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%); margin: auto;
+        }
+
+        h1 { font-family: 'Orbitron', sans-serif; text-align: center; color: var(--neon-pink); text-transform: uppercase; letter-spacing: 3px; text-shadow: 0 0 10px var(--neon-pink), 0 0 20px var(--neon-pink); margin-top: 0; }
+        .hud-header { display: flex; justify-content: space-between; font-family: 'Orbitron', sans-serif; font-size: 18px; border-bottom: 1px solid var(--neon-cyan); padding-bottom: 15px; margin-bottom: 25px; text-shadow: 0 0 5px var(--neon-cyan); }
+        
+        /* Hiệu ứng trượt câu hỏi */
+        #quiz-content-wrapper {
+            will-change: transform, opacity;
+        }
+        
+        .slide-away {
+            animation: slideAwayAnim 0.4s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+        }
+        .slide-up {
+            animation: slideUpAnim 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes slideAwayAnim {
+            0% { transform: translateX(0) scale(1); opacity: 1; filter: blur(0); }
+            40% { transform: translateX(20px) skewX(5deg); opacity: 0.8; filter: drop-shadow(5px 0 0 var(--neon-pink)); }
+            100% { transform: translateX(-150%) skewX(-20deg) scale(0.9); opacity: 0; filter: blur(5px); }
+        }
+
+        @keyframes slideUpAnim {
+            0% { transform: translateY(80px) scale(0.95); opacity: 0; filter: drop-shadow(0 20px 10px var(--neon-cyan)); }
+            100% { transform: translateY(0) scale(1); opacity: 1; filter: drop-shadow(0 0 0 transparent); }
+        }
+
+        .question-box { font-size: 26px; font-weight: 700; margin-bottom: 30px; min-height: 80px; color: #fff; text-shadow: 0 0 8px rgba(255, 255, 255, 0.5); border-left: 4px solid var(--neon-pink); padding-left: 15px; line-height: 1.4; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        
+        .option-btn { background: rgba(0, 0, 0, 0.6); color: var(--neon-cyan); border: 1px solid var(--neon-cyan); padding: 20px; font-family: 'Rajdhani', sans-serif; font-size: 18px; font-weight: 700; cursor: pointer; transition: all 0.3s ease; text-align: left; position: relative; overflow: hidden; clip-path: polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px); line-height: 1.3; }
+        .option-btn:hover:not(:disabled) { background: var(--neon-cyan); color: #000; box-shadow: 0 0 15px var(--neon-cyan); transform: translateY(-3px); }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+        .option-btn.correct { background: rgba(57, 255, 20, 0.25) !important; border-color: var(--neon-green) !important; color: var(--neon-green) !important; text-shadow: 0 0 8px var(--neon-green); box-shadow: 0 0 20px rgba(57, 255, 20, 0.4), inset 0 0 10px rgba(57, 255, 20, 0.2); }
+        .option-btn.wrong { background: rgba(255, 0, 60, 0.25) !important; border-color: var(--neon-pink) !important; color: var(--neon-pink) !important; text-shadow: 0 0 8px var(--neon-pink); box-shadow: 0 0 20px rgba(255, 0, 60, 0.4), inset 0 0 10px rgba(255, 0, 60, 0.2); }
+        
+        .action-btn { display: block; margin: 30px auto 0; padding: 15px 40px; background: rgba(0,0,0,0.5); color: var(--neon-pink); border: 2px solid var(--neon-pink); font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: bold; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; transition: 0.3s; box-shadow: 0 0 10px rgba(255, 0, 60, 0.2); }
+        .action-btn:hover { background: var(--neon-pink); color: #000; box-shadow: 0 0 20px var(--neon-pink); }
+        
+        #next-btn { display: none; }
+        #result-screen { display: none; text-align: center; }
+        .score-display { font-size: 60px; color: var(--neon-green); text-shadow: 0 0 20px var(--neon-green); font-family: 'Orbitron', sans-serif; margin: 15px 0; }
+
+        /* Bảng tổng kết kết quả */
+        #summary-container {
+            max-height: 45vh;
+            overflow-y: auto;
+            text-align: left;
+            margin: 25px 0;
+            padding: 15px;
+            border: 1px solid var(--neon-cyan);
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 5px;
+            box-shadow: inset 0 0 10px rgba(0, 240, 255, 0.1);
+        }
+        
+        /* Tùy chỉnh thanh cuộn Cyberpunk */
+        #summary-container::-webkit-scrollbar { width: 8px; }
+        #summary-container::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.8); border-left: 1px solid #222; }
+        #summary-container::-webkit-scrollbar-thumb { background: var(--neon-cyan); box-shadow: 0 0 5px var(--neon-cyan); border-radius: 4px; }
+
+        .summary-item { padding: 15px 0; border-bottom: 1px dashed rgba(0, 240, 255, 0.3); }
+        .summary-item:last-child { border-bottom: none; }
+        .summary-q { font-size: 18px; font-weight: bold; color: #fff; margin-bottom: 8px; text-shadow: 0 0 2px #fff; }
+        .summary-ans { font-size: 16px; margin-top: 5px; line-height: 1.5; }
+        .ans-correct { color: var(--neon-green); }
+        .ans-wrong { color: var(--neon-pink); }
+        .tag-status { font-family: 'Orbitron', sans-serif; font-size: 14px; padding: 2px 6px; border-radius: 3px; margin-right: 8px; font-weight: bold; }
+        .tag-success { background: rgba(57, 255, 20, 0.2); color: var(--neon-green); border: 1px solid var(--neon-green); }
+        .tag-failed { background: rgba(255, 0, 60, 0.2); color: var(--neon-pink); border: 1px solid var(--neon-pink); }
+
+        @media (max-width: 768px) {
+            .container { padding: 20px; width: 95%; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); }
+            h1 { font-size: 22px; letter-spacing: 1px; }
+            #start-screen p { font-size: 16px !important; }
+            .hud-header { font-size: 14px; margin-bottom: 15px; }
+            .question-box { font-size: 18px; padding-left: 10px; margin-bottom: 20px; min-height: auto; }
+            .options-grid { grid-template-columns: 1fr; gap: 12px; }
+            .option-btn { font-size: 16px; padding: 15px; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+            .action-btn { font-size: 16px; padding: 12px 25px; }
+            .score-display { font-size: 40px; }
+            .summary-q { font-size: 16px; }
+            .summary-ans { font-size: 14px; }
+            #summary-container { max-height: 40vh; }
+        }
+    </style>
+</head>
+<body>
+
+<audio id="audio-bgm" loop>
+    <source src="bgm.mp3" type="audio/mpeg">
+</audio>
+<audio id="audio-correct">
+    <source src="correct.mp3" type="audio/mpeg">
+</audio>
+<audio id="audio-wrong">
+    <source src="wrong.mp3" type="audio/mpeg">
+</audio>
+
+<div class="container">
+    <div id="start-screen">
+        <h1>[ CTDL&GT_SYSTEM_READY ]</h1>
+        <p style="text-align: center; font-size: 20px; margin-bottom: 40px;">// INITIATING TRAINING SEQUENCE. 50 NODES DETECTED.</p>
+        <button class="action-btn" onclick="startQuiz()">INITIALIZE()</button>
+    </div>
+
+    <div id="quiz-screen" style="display: none;">
+        <div class="hud-header">
+            <span id="progress-text">NODE: 1 / 50</span>
+            <span id="score-text">CREDITS: 0</span>
+        </div>
+        
+        <div id="quiz-content-wrapper">
+            <div class="question-box" id="question-text">LOADING DATABLOCK...</div>
+            <div class="options-grid" id="options-container"></div>
+        </div>
+        
+        <button class="action-btn" id="next-btn" onclick="nextQuestion()">NEXT_NODE >></button>
+    </div>
+
+    <div id="result-screen">
+        <h1>[ MISSION ACCOMPLISHED ]</h1>
+        <div class="score-display" id="final-score">0/50</div>
+        
+        <div id="summary-container"></div>
+
+        <button class="action-btn" onclick="location.reload()">REBOOT_SYSTEM()</button>
+    </div>
+</div>
+
+<script>
+    // DATA 50 CÂU HỎI
+    const rawData = `
+|START QUIZ
+|QUESTION: 1. Cấu trúc dữ liệu là?
+|Cách lưu trữ dữ liệu trong bộ nhớ máy tính (ROM), sao cho nó có thể được sử dụng một cách hiệu quả
+|Cách lưu trữ dữ liệu trong bộ nhớ máy tính (HDD), sao cho nó có thể được sử dụng một cách hiệu quả 
+|Cách lưu trữ dữ liệu trong bộ nhớ máy tính (USB), sao cho nó có thể được sử dụng một cách hiệu quả
+|Cách lưu trữ dữ liệu trong bộ nhớ máy tính (RAM), sao cho nó có thể được sử dụng một cách hiệu quả
+|SCORE: 4
+|EXP: 
+|ANSWER: D
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 2. Giải thuật là?
+|Là dãy các câu lệnh chặt chẽ, rõ ràng và xác định một trình tự các thao tác trên các đối tượng dữ liệu
+|Là một câu lệnh chặt chẽ, rõ ràng và xác định một trình tự các thao tác trên các đối tượng dữ liệu
+|Là hai câu lệnh chặt chẽ, rõ ràng và xác định một trình tự các thao tác trên các đối tượng dữ liệu
+|Là ba câu lệnh chặt chẽ, rõ ràng và xác định một trình tự các thao tác trên các đối tượng dữ liệu
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 3. Mối quan hệ giữa cấu trúc dữ liệu và giải thuật có thể minh hoạ bằng biểu thức nào sau đây?
+|Chương trình = Cấu trúc dữ liệu 
+|Giải thuật + Chương trình = Cấu trúc dữ liệu 
+|Cấu trúc dữ liệu + Chương trình = Giải thuật
+|Cấu trúc dữ liệu + Giải thuật = Chương trình
+|SCORE: 4
+|EXP: 
+|ANSWER: D
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 4. Các kiểu dữ liệu cơ bản là gì?
+|Các kiểu dữ liệu mà người lập trình được cung cấp sẵn từ ngôn ngữ lập trình
+|Các kiểu dữ liệu mà người lập trình được cung cấp sẵn từ máy tính
+|Các kiểu dữ liệu mà người lập trình được cung cấp sẵn từ ngôn ngữ tự nhiên
+|Các kiểu dữ liệu mà người lập trình được cung cấp sẵn từ ngôn ngữ máy
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 5. Tiêu chuẩn nào sau đây không phải là tiêu chuẩn để đánh giá cấu trúc dữ liệu?
+|Cấu trúc dữ liệu phải phức tạp
+|Cấu trúc dữ liệu phải tiết kiện tài nguyên
+|Cấu trúc dữ liệu phải phản ánh đúng thực tế của bài toán
+|Cấu trức dữ liệu phải dễ dàng trong thao tác xử lý dữ liệu
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 6. Xác định thời gian thực hiện của chương trình là?
+|Xác định độ phức tạp của giải thuật
+|Xác định cách  mà  giải thuật thực hiện
+|Xác định sai sót trong kết quả của giải thuật
+|Xác định kết quả của chương trình
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 7. Thời gian thực hiện chương trình là?
+|Một hàm của kích thước dữ liệu vào, ký hiệu T(n) trong đó n là kích thước (độ lớn) của dữ liệu vào
+|Một hàm của độ dài dữ liệu vào, ký hiệu N(x) trong đó x là độ dài của dữ liệu vào
+|Thời gian ngắn nhất để thực hiện chương trình đối với mọi dữ liệu vào có cùng kích thước n
+|Thời gian thực hiện chương trình trong trường hợp nhanh nhất trên dữ liệu vào có kích thước n
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 8. Độ phức tạp tính toán của giải thuật là?
+|Một hàm chặn trên của hàm thời gian
+|Một hàm chặn trên của hàm tỷ suất
+|Một hàm chặn dưới của hàm tỷ suất
+|Một hàm chặn dưới của hàm thời gian
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 9. "Bằng cách chạy thử 1 thuật toán với 1 bộ dữ liệu", ta có thể khẳng định phát biểu nào sau đây là Đúng?
+|Khẳng định thuật toán đúng nếu nó cho kết quả đúng
+|Khẳng định thuật toán sai nếu cho kết quả sai
+|Khẳng định thuật toán tốt nếu cho kết quả nhanh
+|Khẳng định thuật toán hiệu quả nếu cho kết quả đúng
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 10.Tìm phát biểu sai trong số các phát biểu sau đây: "Một cấu trúc dữ liệu" bao gồm?
+|Một tập hợp nào đó các dữ liệu thành phần
+|Các dữ liệu thành phần đặt sát nhau trong bộ nhớ
+|Kiểu dữ liệu là một tập hợp nào đó các phần tử dữ liệu cùng chung một thuộc tính
+|Bao gồm các kiểu dữ liệu cơ bản như kiểu số nguyên, kiểu số thực, kiểu mảng...
+|SCORE: 4
+|EXP: 
+|ANSWER: B
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 11.Điền từ còn thiếu vào chỗ trống: "Khi______________ thay đổi thì_____________ cũng thay đổi theo" 
+|Cấu trúc dữ liệu, Giải thuật
+|Cấu trúc dữ liệu, Chương trình
+|Cấu trúc dữ liệu, Máy tính
+|Cấu trúc dữ liệu, Thời gian
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 12.Điền từ còn thiếu vào chỗ trống: "_____________thể hiện___________thực hiện các bước để giải quyết bài toán
+|Giải thuật, hành động
+|Cấu trúc dữ liệu, giải thuật
+|Giải thuật, thời gian
+|Cấu trúc dữ liệu, hành động
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION: 13. Khi nói đến đánh giá độ phức tạp của giải thuật là ta muốn nói đến?
+|Kết quả thu được sau khi thực hiện của chương trình
+|Hiệu quả của thời gian thực hiện của chương trình
+|Các bước quá trình thực hiện chương trình
+|Dữ liệu tổ chức trong giải thuật
+|SCORE: 4
+|EXP: 
+|ANSWER: B
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:14. Tính đúng đắn của giải thuật cần những yếu tố nào sau đây?
+|Giải thuật đúng đắn, đơn giản và thực hiện nhanh
+|Giải thuật phức tạp, thực hiện chiếm nhiều thời gian
+|Giải thuật thực hiện đơn giản nhưng thực hiện chậm
+|Giải thuật thực hiện nhanh nhưng kết quả không đúng
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:15. Để kiểm tra tính đúng đắn của giải thuật chúng ta có thể?
+|Cài đặt giải thuật đó và cho thực hiện trên máy với một số bộ dữ liệu mẫu
+|Đo lường thời gian thực hiện của hoạt động trên một máy tính xác định hợp được chọn lọc các dữ liệu vào.
+|Cài đặt giải thuật đó và cho thực hiện trên máy với một số bộ dữ liệu mẫu rồi lấy kết quả thu được so sánh với kết quả đã biết
+|Xác định bởi số các lệnh được thực hiện trong một máy tính lý tưởng.
+|SCORE: 4
+|EXP: 
+|ANSWER: C
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:16. Ðơn vị đo thời gian thực hiện của chương trình là?
+|Đơn vị đo thời gian bình thường giờ, phút ,giây...
+|Không phải là đơn vị đo thời gian bình thường như giờ, phút, giây....
+|Được xác định bởi thời gian được thực hiện trong một máy tính lý tưởng
+|Được tính bằng đơn vị đo thời gian như giây, phút, giờ.
+|SCORE: 4
+|EXP: 
+|ANSWER: B
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:17. Thời gian thực hiện của một chuỗi tuần tự các lệnh được xác định bằng quy tắc gì?
+|Quy tắc cộng
+|Quy tắc nhân
+|Quy tắc trừ
+|Quy tắc chia
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:18. Độ phức tạp tính toán của giải thuật là?
+|Một hàm chặn trên của hàm tỷ suất
+|Một hàm chặn dưới của hàm tỷ suất
+|Một hàm chặn trên của hàm thời gian
+|Một hàm chặn dưới của hàm thời gian
+|SCORE: 4
+|EXP: 
+|ANSWER: C
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:19. Hàm thể hiện độ phức tạp có dạng thường gặp là:
+|log2n, n, nlog2n
+|n2 , n3
+|2n, 3n , n!, nn
+|Tất cả đều đúng
+|SCORE: 4
+|EXP: 
+|ANSWER: D
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:20. Độ phức tạp của thuật toán trong một trường hợp tốt nhất sẽ được biểu thị bằng:
+|O(1)
+|O(n)
+|O(n2)
+|O(n + 1)
+|SCORE: 4
+|EXP: 
+|ANSWER: B
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:21. Liệt kê tuần tự các bước bằng ngôn ngữ tự nhiên để biểu diễn bài toán là phương pháp biểu diễn giải thuật nào sau đây?
+|Biểu diễn bằng ngôn ngữ tự nhiên
+|Biểu diễn bằng ngôn ngữ lập trình
+|Biểu diễn bằng mã giả
+|Biểu diễn bằng lưu đồ
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:22. Trong qui tắc cộng, Nếu T1(n) và T2(n) là thời gian thực hiện của hai đoạn chương trình P1 và P2; và T1(n)=O(f(n)), T2(n)=O(g(n)) thì thời gian thực hiện của đoạn hai chương trình đó nối tiếp nhau là:
+|T(n)=O(min(f(n),g(n)))
+|T(n)=O(max(f(n),g(n)))
+|T(n) = O(f(n).g(n))
+|T=O(max(f(n),g(n)))
+|SCORE: 4
+|EXP: 
+|ANSWER: B
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:23. Biểu diễn giải thuật bằng cách dùng ngôn ngữ tựa ngôn ngữ lập trình là cách biểu diễn nào sau đây?
+|Biểu diễn bằng mã giả
+|Biểu diễn bằng ngôn ngữ lập trình
+|Biểu diễn bằng ngôn ngữ tự nhiên
+|Biểu diễn bằng lưu đồ
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:24. ‘Giải thuật phải dễ sửa đổi để thích ứng được với bất kỳ bài toán nào trong lớp các bài toán cùng loại và có thể làm việc trên nhiều loại dữ liệu khác nhau’. Phát biểu này thể hiện tính chất nào của giải thuật?
+|Tính phổ dụng
+|Tính đơn định
+|Tính đúng
+|Tính khả thi
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:25. Khái niệm nào sau đây có tính chất đệ quy?
+|Khái niệm số tự nhiên
+|Khái niệm hình ảnh
+|Khái niệm âm thanh 
+|Tất cả đều sai
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:26. Đệ quy bao gồm các loại sau?
+|Đệ quy tuyến tính, Đệ quy nhị phân, Đệ quy tương hỗ
+|Đệ quy lùi, Đệ quy tiến, Đệ quy phức hợp
+|Đệ quy tiến , Đệ quy lùi, Đệ quy tương hỗ
+|Đệ quy tuyến tính , Đệ quy lùi, Đệ quy tương hỗ
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:27. Cho trước n là một số tự nhiên, tính n!. Hãy chỉ ra trường hợp suy biến trong các trường hợp sau:
+|với n = 2 
+|với n = 1 
+|với n = 0 hoặc n = 1
+|với n = 3
+|SCORE: 4
+|EXP: 
+|ANSWER: C
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:28. Cho trước n là một số tự nhiên, tính n!. Hãy chỉ ra trường hợp gọi đệ quy trong các trường hợp sau:
+|với n = 0 
+|với n = 1
+|với n =0 hoặc n = 1
+|với n>1
+|SCORE: 4
+|EXP: 
+|ANSWER: D
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:29. Cho dãy số Fibonaci là dãy số tự nhiên: {1 1 2 3 5 8 13 ..}. Sử dụng giải thuật đệ quy để tính giá trị của số Fibonaci thứ n. Chỉ ra trường hợp suy biến trong các trường hợp sau: 
+|n = 1
+|n = 2
+|n < 2
+|n < 3
+|SCORE: 4
+|EXP: 
+|ANSWER: D
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:30. Cho dãy số Fibonaci là dãy số tự nhiên: {1 1 2 3 5 8 13 ..}. Sử dụng giải thuật đệ quy để tính giá trị của số Fibonaci thứ n. Chỉ ra trường hợp gọi đệ quy trong các trường hợp sau: 
+|n = 1
+|n = 2
+|n < 2
+|n >= 3
+|SCORE: 4
+|EXP: 
+|ANSWER: D
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:31. Cho dãy số {12, 2, 8, 5, 1, 6 , 4, 15}. Sử dụng giải thuật sắp xếp chọn sau bước i=3, kết quả của dãy số sau khi sắp xếp sẽ là gì?
+|1,  2,  4,  5,  12,  6,  8,  15
+|12,  2,  8,  5,  1,  6,  4, 15
+|1,  2,  8,  5,  12,  6,  4, 15
+|1, 2,  4,  5,  6,  12,  4, 15
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:32. Cho dãy số {12, 2, 8, 5, 1, 6 , 4, 15}. Sử dụng giải thuật sắp xếp chọn sau bước i=5, kết quả của dãy số sau khi sắp xếp là gì?
+|1,  2,  4,  5,  6,  12, 8,  15
+|12,  2,  8,  5,  1,  6 ,  4, 15
+|1,  2,  8,  5,  12,  4,  6, 15
+|1, 2,  8,  5,  12,  6,  4, 15
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:33. Cho dãy số {12, 2, 8, 5, 1, 6 , 4, 15}. Sử dụng giải thuật sắp xếp chọn sau bước i=6, kết quả của dãy số sau khi sắp xếp là gì?
+|1,  2,  4,  5,  6,  8, 12,  15
+|12,  2,  8,  5,  1,  6 ,  4, 15
+|1,  2,  8,  5,  12,  4,  6, 15
+|1, 2,  8,  5,  12,  6,  4, 15
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:34. Cho dãy số {13, 3, 8, 5, 1, 6 , 4, 15}. Sử dụng giải thuật sắp xếp chọn, sau bước i=3, kết quả của dãy số sau khi sắp xếp là gì?
+|1,  3,  4,  5,  13,  6, 8,  15
+|13,  3,  8,  5,  1,  6 ,  4, 15
+|1,  3,  8,  5,  13,  4,  6, 15
+|1, 3,  8,  5,  13,  6,  4, 15
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:35. Cho dãy số {13, 3, 8, 5, 1, 6 , 4, 15}. Sử dụng giải thuật sắp xếp chọn sau bước i = 5, kết quả của dãy số sau khi sắp xếp là gì?
+|1,  3,  4,  5,  6,  13,  8,  15
+|13,  3,  8,  5,  1,  6 ,  4, 15
+|1,  3,  8,  5,  13,  4,  6, 15
+|1, 3,  8,  5,  13,  6,  4, 15
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:36. Cho dãy số {1, 2, 3, 4, 5}. Số lần lặp trong giải thuật sắp xếp lựa chọn và sắp xếp nổi bọt tương ứng là gì?
+|4 và 1
+|5 và 4
+|0 và 4
+|1 và 4
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:37. Cho dãy số {5, 4, 3, 2, 1}. Dãy số nào sau đây minh họa các bước trung gian chính xác sau khi thực hiện giải thuật sắp xếp chèn?
+|4, 5, 3, 2, 1 -- 3, 4, 5, 2, 1 -- 2, 3, 4, 5, 1 -- 1, 2, 3, 4, 5.
+|5, 4, 3, 1, 2 -- 5, 4, 1, 2, 3 -- 5, 1, 2, 3, 4 -- 1, 2, 3, 4, 5
+|4, 3, 2, 1, 5 -- 3, 2, 1, 5, 4 -- 2, 1, 5, 4, 3 -- 1, 5, 4, 3, 2
+|4, 5, 3, 2, 1 -- 2, 3, 4, 5, 1 -- 3, 4, 5, 2, 1 -- 1, 2, 3, 4, 5
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:38. Cho dãy số {5, 1, 6, 2}. Dãy số nào sau đây minh họa các bước trung gian chính xác sau thực hiện giải thuật sắp xếp chèn?
+|5, 1, 6, 2 -- 1, 5, 6, 2 -- 1, 5, 6, 2 -- 1, 2, 5, 6
+|5, 1, 6, 2 -- 1, 5, 6, 2 -- 1, 5, 2, 6 -- 1, 2, 5, 6
+|5, 1, 6, 2 -- 1, 5, 2, 6 -- 1, 2, 5, 6 -- 1, 5, 2, 6
+|1, 5, 6, 2 -- 1, 2, 5, 6 -- 5, 1, 6, 2 -- 1, 5, 2, 6
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:39. Có những giải thuật tìm kiếm nào?
+|Tìm kiếm nhị phân và tuần tự
+|Tìm kiếm tuần tự và rẽ nhành
+|Tìm kiếm nhị phân và lặp
+|Tìm kiếm tuần tự và lặp
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:40. Cho dãy {10, 14, 19, 26, 27, 31, 33, 35, 42, 44}. Nếu áp dụng giải thuật tìm kiếm nhị phân thì ta chọn khóa là phần tử nào trong các phần tử sau đây?
+|26
+|27
+|31
+|44
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:41. Thao tác sắp xếp chèn nào sau đây được sử dụng để di chuyển các số từ phần chưa được sắp xếp sang phần được sắp xếp trong danh sách?
+|Đổi chỗ
+|Tìm giá trị tối thiểu
+|Tìm ra giá trị khóa
+|Không có điều nào ở trên
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:42. Điền từ còn thiếu vào chỗ trống: ‘Đánh giá độ phức tạp của giải thuật là việc xác định _______ và _______ mà giải thuật cần để thực hiện giải một bài toán’.
+|Khoảng thời gian, dung lượng bộ nhớ máy tính
+|Khoảng thời gian, độ khó
+|Khoảng thời gian, độ khó
+|Độ khó, dung lượng bộ nhớ máy tính
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:43. Kiểu dữ liệu nào sau đây không phải là kiểu dữ liệu cơ bản trong ngôn ngữ lập trình C?
+|struct
+|int
+|float
+|char
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:44. Kiểu dữ liệu nào sau đây là kiểu dữ liệu cơ bản trong ngôn ngữ lập trình C?
+|float
+|Sinh viên
+|Cán bộ
+|Học sinh
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:45. Điền từ còn thiếu vào chỗ trống: ‘Giải thuật_______ làm việc dựa trên nguyên tắc chia để trị’.
+|Tìm kiếm nhị phân
+|Tìm kiếm tuần tự
+|Tìm kiếm
+|Sắp xếp
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:46. ‘Chọn phần tử nhỏ nhất trong n phần tử ban đầu, đưa phần tử này về vị trí đúng là đầu tiên của dãy hiện hành. Xem dãy hiện hành chỉ còn n-1 phần tử của dãy ban đầu, bắt đầu từ vị trí thứ 2’. Phát biểu này là ý tưởng của giải thuật sắp xếp nào?
+|Sắp xếp chọn
+|Sắp xếp nổi bọt
+|Sắp xếp vun đống
+|Sắp xếp nhanh
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:47. Giải thuật sau là thuộc loại đệ quy nào? int Factorial(int n) { if (n == 0) return 1; else return n * Factorial(n - 1); }
+|Đệ quy tuyến tính
+|Đệ quy nhị phân
+|Đệ quy tương hỗ
+|Đệ quy lồng
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:48. Độ phức tạp trong trường hợp tốt nhất của giải thuật sắp xếp chèn là gì?
+|O(n)
+|O(nlogn)
+|O(logn)
+|O(n2)
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:49. Độ phức tạp trong trường hợp xấu nhất của giải thuật sắp xếp chèn là gì?
+|O(n2)
+|O(nlogn)
+|O(logn)
+|O(n)
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+
+|START QUIZ
+|QUESTION:50. Biểu diễn giải thuật bằng ngôn ngữ lập trình là?
+|Dùng ngôn ngữ ngôn ngữ lập trình: Pascal, C.. để biểu diễn thuật toán và CTDL thành câu lệnh
+|Liệt kê tuần tự các bước bằng ngôn ngữ tự nhiên để biểu diễn bài toán.
+|Dùng ngôn ngữ tựa ngôn ngữ lập trình: Pascal, C..
+|Dùng lưu đồ khối để biểu diễn từng bước thuật toán
+|SCORE: 4
+|EXP: 
+|ANSWER: A
+|LEVEL: 2
+|CATEGORY: CTDL&GT
+|END QUIZ
+`;
+
+    let questionsData = [];
+    let currentIndex = 0;
+    let score = 0;
+    
+    // Mảng lưu trữ phân tích kết quả từng câu
+    let userAnswersTrack = [];
+
+    const bgm = document.getElementById('audio-bgm');
+    const sfxCorrect = document.getElementById('audio-correct');
+    const sfxWrong = document.getElementById('audio-wrong');
+    bgm.volume = 0.3;
+
+    function parseInternalData(text) {
+        let blocks = text.split(/\|?START QUIZ/gi);
+        blocks.forEach(block => {
+            if (!block.trim()) return;
+            let lines = block.split('\n').map(l => l.trim()).filter(l => l);
+            let qText = "", answer = "", options = [], isQ = false;
+
+            lines.forEach((line, i) => {
+                if (line.toUpperCase().startsWith('|QUESTION:')) {
+                    qText = line.substring(10).trim(); isQ = true;
+                } else if (line.toUpperCase().match(/^\|?(SCORE:|EXP:|LEVEL:|CATEGORY:|END QUIZ)/)) {
+                    isQ = false;
+                } else if (line.toUpperCase().startsWith('|ANSWER:')) {
+                    isQ = false; answer = line.substring(8).trim();
+                } else if (line.startsWith('|')) {
+                    isQ = false; options.push(line.substring(1).trim());
+                } else if (isQ) {
+                    qText += " " + line;
+                } else if (line.length === 1 && ['A','B','C','D'].includes(line.toUpperCase())) {
+                    if (!answer) answer = line.toUpperCase();
+                }
+            });
+
+            if (qText && options.length >= 2) {
+                let correctIndex = ['A','B','C','D'].indexOf(answer);
+                questionsData.push({ question: qText, options: options, correctIndex: correctIndex });
+            }
+        });
+    }
+
+    function startQuiz() {
+        bgm.play().catch(error => console.log("Trình duyệt chặn autoplay âm thanh", error));
+        parseInternalData(rawData);
+        
+        userAnswersTrack = []; // Reset dữ liệu lưu vết
+
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        
+        // Gắn hiệu ứng "trượt lên" cho câu đầu tiên
+        const wrapper = document.getElementById('quiz-content-wrapper');
+        wrapper.className = 'slide-up';
+
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        document.getElementById('next-btn').style.display = 'none';
+        const q = questionsData[currentIndex];
+        
+        document.getElementById('progress-text').innerText = `NODE: ${currentIndex + 1} / ${questionsData.length}`;
+        document.getElementById('question-text').innerText = q.question;
+        
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        const labels = ['A', 'B', 'C', 'D'];
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<span style="color:var(--neon-pink)">[${labels[index]}]</span> ${opt}`;
+            btn.onclick = () => checkAnswer(btn, index, q.correctIndex);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedBtn, selectedIndex, correctIndex) {
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(btn => btn.disabled = true);
+        sfxCorrect.currentTime = 0; sfxWrong.currentTime = 0;
+
+        let isCorrect = (selectedIndex === correctIndex);
+        
+        // Lưu vết lại quyết định của người chơi để show ở bảng kết quả
+        userAnswersTrack[currentIndex] = {
+            isCorrect: isCorrect,
+            userChoiceText: questionsData[currentIndex].options[selectedIndex],
+            correctChoiceText: questionsData[currentIndex].options[correctIndex]
+        };
+
+        if (isCorrect) {
+            selectedBtn.classList.add('correct');
+            score += 10;
+            document.getElementById('score-text').innerText = `CREDITS: ${score}`;
+            sfxCorrect.play();
+        } else {
+            selectedBtn.classList.add('wrong');
+            if (correctIndex >= 0 && correctIndex < allBtns.length) {
+                allBtns[correctIndex].classList.add('correct');
+            }
+            sfxWrong.play();
+        }
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        const wrapper = document.getElementById('quiz-content-wrapper');
+        
+        // Xóa class cũ và add class trượt gạt đi (Slide Away)
+        wrapper.classList.remove('slide-up');
+        wrapper.classList.add('slide-away');
+
+        // Chờ hiệu ứng trượt kết thúc (400ms) rồi load câu mới
+        setTimeout(() => {
+            currentIndex++;
+            if (currentIndex < questionsData.length) {
+                loadQuestion();
+                // Add hiệu ứng trượt từ dưới lên (Slide Up)
+                wrapper.classList.remove('slide-away');
+                wrapper.classList.add('slide-up');
+            } else {
+                showResultScreen();
+            }
+        }, 400); 
+    }
+
+    // Hiển thị màn hình tổng kết
+    function showResultScreen() {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('final-score').innerText = `${score} / ${questionsData.length * 10}`;
+
+        const summaryContainer = document.getElementById('summary-container');
+        summaryContainer.innerHTML = '';
+
+        // Đổ dữ liệu lưu vết ra HTML
+        questionsData.forEach((q, index) => {
+            // Trường hợp người dùng lỗi/hack bỏ qua câu, set default là Sai
+            let ans = userAnswersTrack[index] || { isCorrect: false, userChoiceText: 'Bỏ qua / Không chọn', correctChoiceText: q.options[q.correctIndex] };
+            
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'summary-item';
+
+            let tagStr = ans.isCorrect 
+                ? `<span class="tag-status tag-success">[SUCCESS]</span>` 
+                : `<span class="tag-status tag-failed">[FAILED]</span>`;
+
+            let colorClass = ans.isCorrect ? 'ans-correct' : 'ans-wrong';
+
+            let htmlContent = `<div class="summary-q">NODE ${index + 1}: ${q.question}</div>`;
+            htmlContent += `<div class="summary-ans ${colorClass}">`;
+            htmlContent += `${tagStr} Lựa chọn của bạn: ${ans.userChoiceText}<br>`;
+            
+            // Nếu chọn sai, hiển thị thêm đáp án đúng ở dưới
+            if (!ans.isCorrect) {
+                htmlContent += `<span style="color: #a0a0a0; font-size: 14px; margin-top:5px; display:inline-block;">> Đáp án đúng: <span style="color: var(--neon-green)">${ans.correctChoiceText}</span></span>`;
+            }
+            
+            htmlContent += `</div>`;
+            itemDiv.innerHTML = htmlContent;
+            summaryContainer.appendChild(itemDiv);
+        });
+    }
+</script>
+
+</body>
+</html>
